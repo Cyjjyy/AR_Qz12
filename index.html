@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <!-- 动画混合器 -->
+    <script src="https://unpkg.com/aframe-extras.animation-mixer@6.1.1/dist/aframe-extras.animation-mixer.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scant</title>
+</head>
+<body>
+    <a-scene 
+        mindar-image="imageTargetSrc: ./targets.mind" 
+        vr-mode-ui="enabled:false" 
+        device-orientation-permission-ui="enabled:false"
+        renderer="colorManagement: true;"
+    >
+        <a-assets>
+            <a-asset-item id="model" src="./Cube模型/untitled.glb"></a-asset-item>
+        </a-assets>
+        
+        <a-camera position="0 0 0" look-controls="enabled:false"></a-camera>
+        
+        <a-entity mindar-image-target="targetIndex:0">
+            <a-gltf-model 
+                id="animated-model"
+                rotation="0 0 0" 
+                position="0 0 0" 
+                scale="1 1 1" 
+                src="#model"
+                animation-mixer="loop: repeat"
+            ></a-gltf-model>
+        </a-entity>
+    </a-scene>
+    
+    <script>
+        // 等待场景加载完成
+        document.querySelector('a-scene').addEventListener('loaded', function() {
+            const model = document.querySelector('#animated-model');
+            
+            // 检查模型是否加载
+            model.addEventListener('model-loaded', function() {
+                console.log('模型已加载');
+                
+                // 获取模型的所有动画
+                const animations = model.getObject3D('mesh');
+                if (animations && animations.animations) {
+                    console.log('找到动画数量:', animations.animations.length);
+                    animations.animations.forEach((anim, index) => {
+                        console.log(`动画 ${index}:`, anim.name);
+                    });
+                } else {
+                    console.warn('模型没有找到动画');
+                }
+            });
+            
+            // 当识别到目标时播放动画
+            document.querySelector('a-scene').addEventListener('targetFound', function() {
+                console.log('目标识别成功');
+                // 如果动画没有自动播放，手动触发
+                const mixer = model.components['animation-mixer'];
+                if (mixer) {
+                    mixer.playAll();
+                }
+            });
+            
+            // 目标丢失时暂停动画
+            document.querySelector('a-scene').addEventListener('targetLost', function() {
+                const mixer = model.components['animation-mixer'];
+                if (mixer) {
+                    mixer.stopAll();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
